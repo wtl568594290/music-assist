@@ -43,7 +43,7 @@
         class="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
         <div
-          class="pointer-events-auto flex h-24 w-28 cursor-pointer items-center justify-center rounded-2xl bg-black/30 text-white transition-opacity duration-200 hover:opacity-100"
+          class="pointer-events-auto flex flex-col h-24 w-28 cursor-pointer items-center justify-center rounded-2xl bg-black/30 text-white transition-opacity duration-200 hover:opacity-100"
           :class="isPlaying ? 'opacity-0' : 'opacity-100'"
           @click.stop="togglePlay"
           @dblclick.stop
@@ -52,6 +52,7 @@
             <VideoPause v-if="isPlaying" />
             <VideoPlay v-else />
           </el-icon>
+          <div class="text-sm font-bold">Alt + S</div>
         </div>
       </div>
     </div>
@@ -410,6 +411,9 @@ const keyWatcher = (e: KeyboardEvent) => {
   // 非独立窗口不响应 ESC（交由主窗口处理），空格仍可打开设置
   if (e.key === ' ' || (e.key === 'Escape' && isIndependent.value)) {
     handleShowSettings()
+  }
+  if (!isIndependent.value && !isDialogVisible.value && e.altKey && e.key === 's') {
+    togglePlay()
   }
 }
 
