@@ -52,7 +52,6 @@
             <VideoPause v-if="isPlaying" />
             <VideoPlay v-else />
           </el-icon>
-          <div class="text-sm font-bold">Alt + S</div>
         </div>
       </div>
     </div>
@@ -129,6 +128,7 @@
 import { Window } from '@wailsio/runtime'
 import { IsMetronomeIndependentWindow } from '@bindings/musicassist/internal/services/metronomeservice'
 import { VideoPause, VideoPlay } from '@element-plus/icons-vue'
+import { useShortcut } from '@/utils/useShortcut'
 
 const emit = defineEmits<{
   (e: 'split'): void
@@ -404,21 +404,17 @@ const handleLoadPresets = (p: { bpm: string; beat: number }) => {
   beat.value = p.beat
 }
 
-const keyWatcher = (e: KeyboardEvent) => {
-  if (isDialogVisible.value) {
-    return
-  }
-  // 非独立窗口不响应 ESC（交由主窗口处理），空格仍可打开设置
-  if (e.key === ' ' || (e.key === 'Escape' && isIndependent.value)) {
-    handleShowSettings()
-  }
-  if (!isIndependent.value && !isDialogVisible.value && e.altKey && e.key === 's') {
-    togglePlay()
-  }
-}
+// 空格始终打开设置；ESC 只在独立窗口打开设置（主窗口交由外层处理）
+useShortcut(' ', handleShowSettings, { disabled: isDialogVisible })
+useShortcut('Escape', handleShowSettings, {
+  disabled: () => !isIndependent.value || isDialogVisible.value,
+})
+// 独立窗口没有播放/暂停按钮，S/Pause 只在主窗口切换播放
+useShortcut(['s', 'Pause'], togglePlay, {
+  disabled: () => isIndependent.value || isDialogVisible.value,
+})
 
 onMounted(async () => {
-  window.addEventListener('keydown', keyWatcher)
   presetsHis.value = JSON.parse(localStorage.getItem('presetsHis') || '[]')
   bpm.value = localStorage.getItem('bpm') || '60'
   fontZoom.value = parseFloat(localStorage.getItem('fontZoom') || '1')
@@ -445,7 +441,6 @@ onUnmounted(() => {
     clearTimeout(beatTimer)
   }
   audioInfoList.forEach(({ audio }) => audio.pause())
-  window.removeEventListener('keydown', keyWatcher)
 })
 </script>
 

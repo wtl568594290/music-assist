@@ -11,8 +11,9 @@
   </div>
 </template>
 <script setup lang="ts">
-import { onKeyStroke, useThrottleFn } from '@vueuse/core'
+import { useThrottleFn } from '@vueuse/core'
 import type { ImageInfo } from './useImages'
+import { useShortcut } from '@/utils/useShortcut'
 
 const THROTTLE_TIME = 50
 
@@ -21,8 +22,10 @@ const emit = defineEmits<{
   (e: 'prev'): void
   (e: 'operate'): void
 }>()
+
 const props = defineProps<{
   imgInfo?: ImageInfo
+  switchDisabled?: boolean
 }>()
 const curSrc = ref('')
 const titleTips = ref('')
@@ -36,16 +39,15 @@ const handleWheel = useThrottleFn((e: WheelEvent) => {
   }
 }, THROTTLE_TIME)
 
-const stopKeyLeft = onKeyStroke(
-  'ArrowLeft',
-  useThrottleFn(() => emit('prev'), THROTTLE_TIME),
-)
-const stopKeyRight = onKeyStroke(
-  'ArrowRight',
-  useThrottleFn(() => emit('next'), THROTTLE_TIME),
-)
-
-const stopEsc = onKeyStroke('Escape', () => emit('operate'))
+useShortcut('ArrowLeft', () => emit('prev'), {
+  disabled: () => props.switchDisabled,
+  throttle: THROTTLE_TIME,
+})
+useShortcut('ArrowRight', () => emit('next'), {
+  disabled: () => props.switchDisabled,
+  throttle: THROTTLE_TIME,
+})
+useShortcut('Escape', () => emit('operate'))
 
 watch(
   () => props.imgInfo,
@@ -64,12 +66,6 @@ watch(
   },
   { immediate: true },
 )
-
-onUnmounted(() => {
-  stopKeyLeft()
-  stopKeyRight()
-  stopEsc()
-})
 </script>
 <style scoped>
 /* 定义消失动画 */

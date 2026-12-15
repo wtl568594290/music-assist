@@ -1,6 +1,12 @@
 <template>
   <div class="w-full h-full select-none">
-    <image-view :img-info="imgInfo" @operate="showDialog" @next="nextImg" @prev="prevImg" />
+    <image-view
+      :switch-disabled="dialogVisible"
+      :img-info="imgInfo"
+      @operate="showDialog"
+      @next="nextImg"
+      @prev="prevImg"
+    />
     <el-dialog
       v-model="dialogVisible"
       fullscreen
@@ -8,7 +14,12 @@
       body-class="h-full"
       header-class="main-dialog-header"
     >
-      <el-tabs v-model="activeName" type="card" class="h-full" :before-leave="handleTabClick">
+      <el-tabs
+        v-model="activeName"
+        type="card"
+        class="h-full main-dialog-tabs"
+        :before-leave="handleTabClick"
+      >
         <el-tab-pane label="Music" name="music" class="h-full">
           <music-view
             v-model="selectedSortType"
@@ -55,6 +66,7 @@ import { useSortType } from './useSortType'
 import { DetectChanges } from '@bindings/musicassist/internal/services/sourceservice'
 import { useImages } from './useImages'
 import { useMetronomeManage } from './useMetronomeManage'
+import { useShortcut } from '@/utils/useShortcut'
 
 const updateViewRef = ref<InstanceType<typeof UpdateView> | null>(null)
 const { sortTypeList, selectedSortType, sortTypeInit } = useSortType()
@@ -99,6 +111,34 @@ async function showDialog() {
   }
 }
 
+const TAB_SHORTCUT_CODES = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5']
+
+/** 按当前可见标签顺序排列，节拍器分离出去后后续标签顺延 */
+const shortcutTabs = computed(() => [
+  'music',
+  'sources',
+  'document',
+  ...(aloneMetronome.value ? [] : ['metronome']),
+  'about',
+])
+
+/** Alt+1~5 依次打开对应标签页，对话框未打开时一并打开 */
+useShortcut(
+  TAB_SHORTCUT_CODES,
+  (e) => {
+    if (!e.altKey) {
+      return
+    }
+    const name = shortcutTabs.value[TAB_SHORTCUT_CODES.indexOf(e.code)]
+    if (!name) {
+      return
+    }
+    showDialog()
+    activeName.value = name
+  },
+  { matchBy: 'code' },
+)
+
 const handleChangeSortType = async () => {
   await updateImages()
 }
@@ -128,5 +168,9 @@ onMounted(async () => {
 /* 只作用于本组件的主对话框，避免 :deep 穿透到子组件（如节拍器）的对话框 */
 :deep(.main-dialog-header) {
   padding-bottom: 0;
+}
+
+:deep(.main-dialog-tabs > .el-tabs__header .el-tabs__item:focus-visible) {
+  box-shadow: none;
 }
 </style>
