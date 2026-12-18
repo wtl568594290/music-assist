@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full h-full relative">
+  <div ref="rootRef" class="w-full h-full relative">
     <div
       class="absolute inset-0 flex justify-center items-center select-none"
       @dblclick="handlePanelDblclick"
@@ -144,6 +144,7 @@ interface AudioInfo {
 type AudioMode = 'human' | 'di' | 'machine'
 type FontPosition = 'leftTop' | 'center' | 'bottomCenter' | 'topCenter'
 let audioInfoList: AudioInfo[] = []
+const rootRef = ref<HTMLElement | null>(null)
 const refNeedle = ref<HTMLElement | null>(null)
 let isForward = true
 const isDialogVisible = ref(false)
@@ -404,8 +405,19 @@ const handleLoadPresets = (p: { bpm: string; beat: number }) => {
   beat.value = p.beat
 }
 
-// 空格始终打开设置；ESC 只在独立窗口打开设置（主窗口交由外层处理）
-useShortcut(' ', handleShowSettings, { disabled: isDialogVisible })
+const isVisible = () => {
+  const visible =
+    rootRef.value?.checkVisibility({
+      checkOpacity: true,
+      checkVisibilityCSS: true,
+    }) ?? false
+  return visible
+}
+
+// 空格只在页面可见时打开设置；ESC 只在独立窗口打开设置（主窗口交由外层处理）
+useShortcut(' ', handleShowSettings, {
+  disabled: () => !isVisible() || isDialogVisible.value,
+})
 useShortcut('Escape', handleShowSettings, {
   disabled: () => !isIndependent.value || isDialogVisible.value,
 })
