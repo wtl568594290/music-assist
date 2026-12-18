@@ -3,14 +3,14 @@
     <div class="flex flex-col items-center gap-5 py-6 px-4 select-none">
       <!-- Header -->
       <div class="flex flex-col items-center gap-1">
-        <div class="text-3xl font-bold">{{ generateConfig?.BuildConfig.Info.ProductName }}</div>
+        <div class="text-3xl font-bold">{{ appInfo?.ProductName }}</div>
         <div class="text-sm text-gray-500">Numbered Musical Notation Assistant</div>
         <div
           class="cursor-pointer hover:text-green-600 text-sm mt-1"
           title="Check for updates"
           @click="emit('VersionClick')"
         >
-          Version : v{{ generateConfig?.BuildConfig.Info.Version }}
+          Version : v{{ appInfo?.ProductVersion }}
         </div>
       </div>
 
@@ -75,13 +75,13 @@
             MIT License
           </span>
         </div>
-        <div>{{ generateConfig?.BuildConfig.Info.Copyright }}</div>
+        <div>{{ appInfo?.Copyright }}</div>
       </div>
     </div>
   </el-scrollbar>
 </template>
 <script setup lang="ts">
-import { GetGenerateConfig } from '@bindings/musicassist/internal/services/appservice'
+import { GetAppInfo } from '@bindings/musicassist/internal/services/appservice'
 import { Browser } from '@wailsio/runtime'
 import {
   Link,
@@ -93,13 +93,13 @@ import {
   Download,
   Refresh,
 } from '@element-plus/icons-vue'
-import type { GenerateConfig } from '@bindings/musicassist/internal/common'
+import type { Info } from '@bindings/musicassist/internal/win/models'
 
 const emit = defineEmits<{
   (e: 'VersionClick'): void
 }>()
 
-const generateConfig = ref<GenerateConfig | null>(null)
+const appInfo = ref<Info | null>(null)
 
 const features = [
   { icon: Picture, text: 'Image Viewer' },
@@ -134,7 +134,7 @@ const openUrl = (url: string) => {
 }
 
 onMounted(async () => {
-  generateConfig.value = await GetGenerateConfig()
+  appInfo.value = await GetAppInfo()
 })
 </script>
 <style scoped></style>

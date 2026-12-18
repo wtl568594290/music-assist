@@ -3,9 +3,10 @@ package services
 import (
 	"context"
 	"log"
-	"musicassist/internal/config"
+	"musicassist/internal/appmeta"
 	"musicassist/internal/tools"
 	"musicassist/internal/updater"
+	"musicassist/internal/win"
 	"os"
 	"path/filepath"
 	"strings"
@@ -36,36 +37,36 @@ func init() {
 
 func NewUpdateService(app *application.App) *updateService {
 	cloudflareR2Provider := &updater.CloudflareR2Provider{
-		Repo:       config.ProjectName,
+		Repo:       appmeta.ProjectName,
 		HTTPClient: tools.HttpClient,
-		BaseUrl:    config.GenConfig.Env.R2PublicBaseUrl,
+		BaseUrl:    appmeta.R2PublicBaseURL(),
 	}
 	providers := []wailsupdater.Provider{cloudflareR2Provider}
 	giteeProvider := &updater.GiteeProvider{
-		Repo:       config.ProjectName,
+		Repo:       appmeta.ProjectName,
 		Owner:      "wtl1989",
 		HTTPClient: tools.HttpClient,
 		AssetsMatcher: func(req wailsupdater.CheckRequest, assets []updater.GiteeAsset) int {
 			for i, a := range assets {
 				name := strings.ToLower(a.Name)
-				if strings.Contains(name, config.GenConfig.ExeName()+".exe") {
+				if strings.Contains(name, appmeta.AppName()+".exe") {
 					return i
 				}
 			}
 			return -1
 		},
-		AccessToken: config.GenConfig.Env.GiteeAccessToken,
+		AccessToken: appmeta.GiteeAccessToken(),
 	}
 	providers = append(providers, giteeProvider)
 	githubProvier, err := github.New(github.Config{
-		Repository: "wtl568594290/" + config.ProjectName,
-		Token:      config.GenConfig.Env.GithubAccessToken,
+		Repository: "wtl568594290/" + appmeta.ProjectName,
+		Token:      appmeta.GithubAccessToken(),
 		Prerelease: false,
 		BaseURL:    "",
 		AssetMatcher: func(req wailsupdater.CheckRequest, assets []github.ReleaseAsset) int {
 			for i, a := range assets {
 				name := strings.ToLower(a.Name)
-				if strings.Contains(name, config.GenConfig.ExeName()+".exe") {
+				if strings.Contains(name, appmeta.AppName()+".exe") {
 					return i
 				}
 			}
@@ -81,7 +82,7 @@ func NewUpdateService(app *application.App) *updateService {
 	}
 
 	if err := app.Updater.Init(wailsupdater.Config{
-		CurrentVersion: config.GenConfig.Version(),
+		CurrentVersion: win.CurrentVersion(),
 		Providers:      providers,
 		Window:         wailsupdater.WindowNone,
 	}); err != nil {
@@ -116,7 +117,7 @@ func removeUpdateTmpFiles() {
 		shouldDel := len(children) == 0
 		for _, child := range children {
 			childName := child.Name()
-			if !child.IsDir() && (strings.Contains(childName, config.GenConfig.ExeName()+".exe") ||
+			if !child.IsDir() && (strings.Contains(childName, appmeta.AppName()+".exe") ||
 				strings.Contains(childName, ".artifact")) {
 				shouldDel = true
 				break

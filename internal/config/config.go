@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"musicassist/internal/appmeta"
 	"musicassist/internal/common"
 	"os"
 	"path/filepath"
@@ -9,7 +10,7 @@ import (
 	"gopkg.in/ini.v1"
 )
 
-// MetronomeConf 独立节拍器窗口的配置，对应 ini 中的 [metronome] 分区
+// MetronomeConf 对应 ini 中的 [metronome] 分区
 type MetronomeConf struct {
 	Width  int
 	Height int
@@ -28,9 +29,7 @@ type Conf struct {
 	Metronome MetronomeConf `ini:"metronome"`
 }
 
-const (
-	CONFIG_NAME = "config.ini"
-)
+const CONFIG_NAME = "config.ini"
 
 var config *Conf
 var iniFile *ini.File
@@ -41,7 +40,7 @@ func init() {
 	if err != nil {
 		panic(err)
 	}
-	appDir := filepath.Join(userDir, ProjectName)
+	appDir := filepath.Join(userDir, appmeta.ProjectName)
 	if _, err := os.Stat(appDir); os.IsNotExist(err) {
 		os.Mkdir(appDir, 0755)
 	}

@@ -4,13 +4,13 @@ import (
 	"context"
 	"musicassist/internal/common"
 	"musicassist/internal/config"
+	"musicassist/internal/win"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 )
 
-// App struct
 type appService struct {
 	app      *application.App
 	notifier *notifications.NotificationService
@@ -38,12 +38,10 @@ func sendNotification(id, title, body string) {
 	}
 	if authorized, err := globalApp.notifier.CheckNotificationAuthorization(); err == nil {
 		if !authorized {
-			// Request authorization
 			authorized, err = globalApp.notifier.RequestNotificationAuthorization()
 			requestNotificationCnt++
 		}
 		if authorized {
-			// Send notifications
 			globalApp.notifier.SendNotification(notifications.NotificationOptions{
 				ID:    id,
 				Title: title,
@@ -68,8 +66,7 @@ func (as *appService) ServiceStartup(ctx context.Context, options application.Se
 	}
 	if mainWin == nil {
 		mainWin = as.app.Window.NewWithOptions(application.WebviewWindowOptions{
-			Title: as.app.Config().Name,
-			// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
+			Title:  as.app.Config().Name,
 			Width:  w,
 			Height: h,
 			// 只有显式指定 WindowXY 时 X/Y 才会生效
@@ -105,10 +102,6 @@ func (as *appService) ServiceStartup(ctx context.Context, options application.Se
 			config.Save()
 		})
 	}
-	// as.app.Event.Off("index-change")
-	// as.app.Event.On("index-change", func(event *application.CustomEvent) {
-	// 	watchLatestIndex(event.Data)
-	// })
 	resolveSource(config.GetSources())
 	mainWin.Show()
 	mainWin.Focus()
@@ -128,6 +121,6 @@ func (as *appService) GetSortTypeList() []common.SortType {
 	return common.GetSortTypeList()
 }
 
-func (as *appService) GetGenerateConfig() *common.GenerateConfig {
-	return config.GenConfig
+func (as *appService) GetAppInfo() (*win.Info, error) {
+	return win.Current()
 }

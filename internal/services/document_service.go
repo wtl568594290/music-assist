@@ -7,8 +7,8 @@ import (
 	"image/jpeg"
 	"image/png"
 	"log"
+	"musicassist/internal/appmeta"
 	"musicassist/internal/common"
-	"musicassist/internal/config"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -59,9 +59,9 @@ const (
 	catalogLineMult = 1.5
 )
 
-var downloadPath = config.ProjectName + "-download"
+var downloadPath = appmeta.ProjectName + "-download"
 
-// pageBottom不设置，因为要显示页数，使用ImageHeightRedundancy来替代它
+// pageBottom 留给页码区，实际页高由 heightRedundancy 抵扣
 var pageTop, pageBottom, pageLeft, pageRight float64 = 5, 3, 20, 5
 var catalogFontSizePt, pageNumberFontSizePt int = 12, 16
 var maxH, maxW, imgFootSpace, pageNumberFootSPace float64
@@ -102,7 +102,6 @@ func generateDocSources(sources []common.Source, imgs []common.FileInfo, splitBy
 }
 
 func createDoc(imgs []common.FileInfo, catalogCols int, appendName string) (string, error) {
-	// Create new document
 	doc := document.New()
 	doc.SetPageSize(pageSize)
 	doc.SetPageMargins(pageTop, pageRight, pageBottom, pageLeft)
@@ -319,17 +318,12 @@ func (ds *documentService) GenerateDoc(params *GenerateParams) ([]string, error)
 	return docs, nil
 }
 
-// OpenDoc 打开指定路径的文件，无黑框闪烁
+// OpenDoc 用系统默认程序打开文件，隐藏控制台窗口避免黑框闪烁
 func (ds *documentService) OpenDoc(path string) error {
-	// 创建命令
 	cmd := exec.Command("cmd", "/c", "start", "", path)
-
-	// 设置SysProcAttr来隐藏控制台窗口
 	cmd.SysProcAttr = &syscall.SysProcAttr{
-		HideWindow: true, // 关键：隐藏子进程的控制台窗口
+		HideWindow: true,
 	}
-
-	// 启动命令
 	return cmd.Start()
 }
 
